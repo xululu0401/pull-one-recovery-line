@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拔掉一根找回线</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f1ea; color: #22201c; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 20px 14px 40px; }
+  h1 { font-size: 26px; letter-spacing: 1px; }
+  .lead { color: #5a534a; font-size: 14px; margin: 4px 0 14px; }
+  .card { background: #fffdf9; border-radius: 10px; padding: 14px; border: 1px solid #ddd5c7; margin-bottom: 14px; min-width: 0; }
+  .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
+  label { font-size: 12px; color: #5a534a; display: block; overflow-wrap: anywhere; }
+  textarea, input { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #c6bcab; border-radius: 6px; width: 100%; min-width: 0; background: #fff; }
+  textarea { resize: vertical; min-height: 200px; line-height: 1.6; font-family: ui-monospace, "SF Mono", Menlo, "PingFang SC", monospace; font-size: 13px; }
+  .bad { border-color: #b3362b !important; background: #fff0ed !important; }
+  button { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 6px; border: 1px solid #2f4f6f; background: #2f4f6f; color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: #2f4f6f; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .err { display: none; background: #fff0ed; border: 1px solid #ecb4aa; color: #8e2318; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; overflow-wrap: anywhere; }
+  .muted { color: #6b645a; font-size: 12px; overflow-wrap: anywhere; }
+  .two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; }
+  .chip { background: #e8edf6; color: #22201c; border: 1px solid #9aa8c4; border-radius: 18px; padding: 5px 12px; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; max-width: 100%; overflow-wrap: anywhere; }
+  .chip small { font-size: 11px; color: #5a6478; }
+  .chip.on { background: #fbe6e2; border: 2px dashed #b3362b; color: #8e2318; }
+  .chip.on small { color: #8e2318; }
+  #big { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  #facts { margin: 10px 0 0 18px; font-size: 13px; } #facts li { margin: 3px 0; overflow-wrap: anywhere; }
+  #diagram { overflow-x: auto; } #diagram svg { display: block; max-width: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #5a534a; margin-top: 6px; }
+  .legend i { display: inline-block; width: 18px; height: 10px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+  .sg1 { display: grid; grid-template-columns: minmax(0, 7em) minmax(0, 1fr) 3.4em; gap: 2px 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid #efe8dc; font-size: 13px; }
+  .sg1 .nm { overflow-wrap: anywhere; } .sg1 .n { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sg1 .bar { height: 12px; background: #ece5d9; border-radius: 3px; overflow: hidden; } .sg1 .bar i { display: block; height: 100%; background: #b3362b; }
+  .sg1 .who { grid-column: 1 / -1; color: #6b645a; font-size: 12px; overflow-wrap: anywhere; }
+  .sg1.on .nm { color: #8e2318; font-weight: 600; } .sg1.on .nm::before { content: '✕ '; }
+  .tbl { overflow-x: auto; } table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.t th, table.t td { border-bottom: 1px solid #ece3d4; padding: 5px 7px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  table.t th { background: #fffdf9; font-weight: 500; color: #5a534a; white-space: nowrap; }
+  table.t tr.lk td { background: #fdf1ee; color: #8e2318; } table.t td.hot { color: #b3362b; font-weight: 600; }
+  .sug { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; } .sug span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sug button { flex: none; }
+  @media (max-width: 720px) { h1 { font-size: 22px; } .two { grid-template-columns: minmax(0, 1fr); }
+    table.t { font-size: 12px; } table.t th, table.t td { padding: 4px 4px; } table.t th { white-space: normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>拔掉一根找回线</h1>
+  <p class="lead">每个账号都靠别的东西找回：手机号靠 SIM 卡，邮箱靠手机号，云盘又靠邮箱。把这张网写下来，点掉一样东西（手机被偷、SIM 卡丢了、主密码忘了），看哪些账号还找得回来、哪些会一串一起锁死，哪一根线最要命。</p>
+
+  <div class="two">
+    <div class="card">
+      <label for="map">每行一个账号：<b>账号：方式1 / 方式2</b>，一条方式里同时要的东西用 + 连起来。冒号后面出现的、不是账号名的，都算「东西」。# 开头的行不算。</label>
+      <textarea id="map" spellcheck="false"></textarea>
+      <div class="row" id="presets"></div>
+    </div>
+    <div class="card">
+      <h2>这次丢了什么（点一下拔掉，再点放回）</h2>
+      <div class="chips" id="chips"></div>
+      <label for="lost">也可以直接写，用顿号或空格隔开 <span id="ignored" class="muted"></span></label>
+      <input id="lost" maxlength="400">
+      <div class="row"><button type="button" class="ghost" id="clearLost">全放回</button></div>
+      <p class="muted" style="margin-top:8px">按钮下的小字是「只丢这一样会锁住几个账号」。</p>
+    </div>
+  </div>
+
+  <div class="err" id="error"></div>
+
+  <div id="out">
+    <div class="card">
+      <h2>结论</h2>
+      <div id="big"></div>
+      <ul id="facts"></ul>
+    </div>
+
+    <div class="card">
+      <h2>找回路线图（按什么都不丢时第几步能找回来排）</h2>
+      <div id="diagram"></div>
+      <p class="muted" id="diagramHint" style="margin-top:4px">屏幕窄时路线图可以左右滑。鼠标停在格子上能看到完整名字。</p>
+      <div class="legend"><span><i style="background:#e8edf6;border:1px solid #3a4a6b"></i>东西</span><span><i style="background:#e6f2ea;border:1px solid #2f6f4f;border-radius:6px"></i>找得回的账号</span><span><i style="background:#fbe6e2;border:2px solid #b3362b"></i>丢了 / 进不去</span><span><i style="background:#2f6f4f;height:3px"></i>现在走的那条</span><span><i style="background:#e2a79d;height:2px"></i>断了的线</span></div>
+    </div>
+
+    <div class="card">
+      <h2>只丢一样，各锁住几个账号</h2>
+      <div id="singles"></div>
+    </div>
+
+    <div class="card">
+      <h2>每个账号</h2>
+      <div class="tbl"><table class="t" id="tbl"></table></div>
+      <p class="muted" style="margin-top:6px">「最少丢几样就进不去」只查到 3 样；写「4 样以上」表示丢任意 3 样都还找得回来。</p>
+    </div>
+
+    <div class="card" id="sugCard">
+      <h2>补一条试试（点了直接改清单）</h2>
+      <div id="sugs"></div>
+    </div>
+
+    <div class="card">
+      <h2>带走</h2>
+      <div class="row">
+        <button id="dlPNG">结果卡 PNG</button><button id="dlCSV" class="ghost">表格 CSV</button><button id="dlMD" class="ghost">文字 MD</button><button id="dlJSON" class="ghost">备份 JSON</button>
+        <button id="reset" class="ghost">恢复默认</button>
+      </div>
+      <p class="muted" style="margin-top:8px">填的内容只存在这台设备的浏览器里，刷新后还在；不会上传。不要在这里写真实密码，写「主密码」这样的名字就够了。</p>
+    </div>
+
+    <div class="card">
+      <h2>这页怎么算的、不管什么</h2>
+      <p class="muted">假设所有账号都已退出登录，要从头一个个登回去。没丢的东西都在手上；一个账号只要有一条方式里的每一样都拿得到，它就找得回来，找回来的账号又能拿去找回别的账号，一直推到不再有新的为止。两个账号互相找回的圈，不能凭空把自己救回来：圈里得有一个先靠别的东西进去。<br>「只丢一样」把每样东西单独拿掉推一遍；「最少丢几样就进不去」把 1、2、3 样的所有组合都试一遍，找到能锁住这个账号的最少样数。<br>不管的：客服人工申诉、补卡和审核要几天、平台临时加验证、设备上已经登着的状态。默认和预设都是虚构的例子。</p>
+    </div>
+  </div>
+</div>
+
+  <script>
+/* 拔掉一根找回线 · 计算核心（浏览器挂 window.AppCore，Node 用 module.exports）
+ * 把自己每个账号「靠什么能登回去 / 找回来」写成一行：账号：方式1 / 方式2，方式里用 + 连起要同时具备的东西。
+ * 不是账号名的都算「东西」（手机、SIM 卡、身份证、记得的主密码、纸质恢复码……）。
+ * 假设：所有账号都已退出登录，要从头一个个登回去。丢掉一些东西之后，按「最小不动点」逐轮推：
+ * 一个账号只要有一条方式里的每一样都已经拿得到，它就拿得回来。互相找回的圈不能凭空把自己救回来。
+ * 全部是整数和集合运算，没有概率。 */
+(function (root) {
+  'use strict';
+  const MAX_ACCOUNTS = 30, MAX_ITEMS = 24, MAX_WAYS = 6, MAX_FACTORS = 6, MAX_NAME = 12, MAX_TEXT = 8000, MAX_LOST_TEXT = 400, MAX_CUT = 3;
+  const BAD_CH = /[、,，:：+＋\/／|｜#\s]/;
+
+  const DEFAULT = {
+    map: [
+      '手机号：SIM卡 / 身份证',
+      '密码管理器：主密码+手机 / 主密码+应急包',
+      '主邮箱：密码管理器+手机号 / 备用邮箱',
+      '备用邮箱：密码管理器 / 主邮箱',
+      '微信：手机+手机号 / 手机号+好友辅助',
+      '支付宝：手机号+人脸 / 手机+支付密码',
+      '银行App：手机号+银行卡+人脸',
+      '工作账号：主邮箱+手机',
+      '云盘：主邮箱+手机号 / 微信',
+    ].join('\n'),
+    lost: '手机、SIM卡',
+  };
+  const PRESETS = [
+    ['手机连卡被偷', DEFAULT],
+    ['什么都只靠手机号', {
+      map: ['手机号：SIM卡', '微信：手机号', '支付宝：手机号+支付密码', '邮箱：手机号', '银行App：手机号+银行卡', '网购：手机号 / 邮箱'].join('\n'),
+      lost: 'SIM卡',
+    }],
+    ['小团队后台', {
+      map: ['域名账户：管理员邮箱+验证器', '管理员邮箱：域名账户 / 老板手机', '云服务器：管理员邮箱+验证器 / 服务器恢复码', '代码仓库：管理员邮箱+验证器', '收款后台：管理员邮箱+老板手机'].join('\n'),
+      lost: '验证器',
+    }],
+  ];
+
+  function splitLost(s) { return String(s == null ? '' : s).split(/[、,，\s]+/).map((x) => x.trim()).filter(Boolean); }
+  const list = (a, max) => { max = max || 6; return a.length <= max ? a.join('、') : a.slice(0, max).join('、') + ' 等 ' + a.length + ' 个'; };
+  const q = (a, max) => { max = max || 4; return a.slice(0, max).map((x) => '「' + x + '」').join('') + (a.length > max ? ' 等 ' + a.length + ' 样' : ''); };
+
+  /* —— 解析与校验 —— */
+  function parse(s) {
+    const errors = [];
+    const err = (field, msg) => errors.push({ field, msg });
+    const text = String(s && s.map != null ? s.map : '');
+    const lostText = String(s && s.lost != null ? s.lost : '');
+    if (text.length > MAX_TEXT) { err('map', '清单太长：最多 ' + MAX_TEXT + ' 个字，现在 ' + text.length + ' 个'); return { ok: false, errors }; }
+    if (lostText.length > MAX_LOST_TEXT) err('lost', '勾选的东西太长：最多 ' + MAX_LOST_TEXT + ' 个字');
+    const lines = text.split(/\r?\n/);
+    const accounts = [], seen = new Map();
+    const nameOk = (n, ln, what) => {
+      if (n.length > MAX_NAME) { err('map', '第 ' + ln + ' 行' + what + '「' + n.slice(0, 16) + (n.length > 16 ? '…' : '') + '」太长：名字最多 ' + MAX_NAME + ' 个字'); return false; }
+      if (BAD_CH.test(n)) { err('map', '第 ' + ln + ' 行' + what + '「' + n + '」里有空格或 、 , ： 这类符号，名字里不能有'); return false; }
+      return true;
+    };
+    lines.forEach((raw, i) => {
+      const line = raw.trim();
+      if (!line || line[0] === '#') return;
+      const ln = i + 1;
+      const m = line.match(/^([^:：]*)[:：](.*)$/);
+      if (!m) { err('map', '第 ' + ln + ' 行没有「：」，要写成「账号：方式1 / 方式2」'); return; }
+      const name = m[1].trim();
+      if (!name) { err('map', '第 ' + ln + ' 行「：」前面没写账号名'); return; }
+      if (!nameOk(name, ln, '的账号名')) return;
+      if (seen.has(name)) { err('map', '第 ' + ln + ' 行的「' + name + '」在第 ' + seen.get(name) + ' 行已经写过'); return; }
+      seen.set(name, ln);
+      const wayTexts = m[2].split(/[\/／|｜]/);
+      if (wayTexts.length > MAX_WAYS) { err('map', '第 ' + ln + ' 行「' + name + '」写了 ' + wayTexts.length + ' 条方式，最多 ' + MAX_WAYS + ' 条'); return; }
+      const ways = [];
+      let bad = false;
+      wayTexts.forEach((wt, k) => {
+        if (bad) return;
+        const fs = wt.split(/[+＋]/).map((x) => x.trim());
+        const where = '第 ' + ln + ' 行「' + name + '」的第 ' + (k + 1) + ' 条方式';
+        if (fs.every((x) => !x)) { err('map', where + '是空的'); bad = true; return; }
+        if (fs.some((x) => !x)) { err('map', where + '里有空的一项（+ 挨着、或 + 在头尾）'); bad = true; return; }
+        if (fs.length > MAX_FACTORS) { err('map', where + '要 ' + fs.length + ' 样东西，最多 ' + MAX_FACTORS + ' 样'); bad = true; return; }
+        for (const f of fs) { if (!nameOk(f, ln, '方式里的')) { bad = true; return; } }
+        if (fs.includes(name)) { err('map', where + '用到了「' + name + '」自己，这条永远走不通'); bad = true; return; }
+        const dup = fs.find((f, j) => fs.indexOf(f) !== j);
+        if (dup) { err('map', where + '里「' + dup + '」写了两遍'); bad = true; return; }
+        ways.push(fs);
+      });
+      if (!bad) accounts.push({ name, ways, line: i });
+    });
+    if (errors.length) return { ok: false, errors };
+    if (!accounts.length) { err('map', '清单是空的：至少写一行「账号：方式」'); return { ok: false, errors }; }
+    if (accounts.length > MAX_ACCOUNTS) { err('map', '账号最多 ' + MAX_ACCOUNTS + ' 个，现在 ' + accounts.length + ' 个'); return { ok: false, errors }; }
+    const items = [];
+    accounts.forEach((a) => a.ways.forEach((w) => w.forEach((f) => { if (!seen.has(f) && !items.includes(f)) items.push(f); })));
+    if (!items.length) { err('map', '清单里没有一样「东西」（手机、SIM卡、身份证这类不是账号的）：账号只能互相找回，哪个都登不回去'); return { ok: false, errors }; }
+    if (items.length > MAX_ITEMS) { err('map', '「东西」最多 ' + MAX_ITEMS + ' 样，现在 ' + items.length + ' 样'); return { ok: false, errors }; }
+    if (errors.length) return { ok: false, errors };
+    const names = splitLost(lostText);
+    const lost = items.filter((x) => names.includes(x));
+    const ignored = [...new Set(names.filter((x) => !items.includes(x)))];
+    return { ok: true, errors: [], accounts, items, lost, ignored, lines };
+  }
+
+  /* —— 图：节点 0..I-1 是东西，I..I+A-1 是账号 —— */
+  function compile(P) {
+    const I = P.items.length, A = P.accounts.length;
+    const idx = new Map(); P.items.forEach((x, i) => idx.set(x, i)); P.accounts.forEach((a, j) => idx.set(a.name, I + j));
+    return { I, A, ways: P.accounts.map((a) => a.ways.map((w) => w.map((f) => idx.get(f)))), idx };
+  }
+  /* 逐轮同步推：第 r 轮加入「某条方式的每一样在前 r−1 轮已经拿得到」的账号。结果即最小不动点；轮次用于画图分层。 */
+  function solve(G, lostIdx) {
+    const n = G.I + G.A, have = new Uint8Array(n), layer = new Int16Array(n).fill(-1);
+    for (let i = 0; i < G.I; i++) if (!lostIdx.includes(i)) { have[i] = 1; layer[i] = 0; }
+    let r = 0, changed = true;
+    while (changed) {
+      changed = false; r++;
+      const add = [];
+      for (let a = 0; a < G.A; a++) {
+        const v = G.I + a;
+        if (have[v]) continue;
+        if (G.ways[a].some((w) => w.every((f) => have[f]))) add.push(v);
+      }
+      for (const v of add) { have[v] = 1; layer[v] = r; changed = true; }
+    }
+    return { have, layer };
+  }
+  const lockedOf = (G, have) => { const out = []; for (let a = 0; a < G.A; a++) if (!have[G.I + a]) out.push(a); return out; };
+
+  /* 枚举丢 1..3 样东西的所有组合（按下标字典序），给每个账号记下「最少丢几样就进不去」和第一组例子；顺带得到单丢与最坏两样。 */
+  function cuts(G, lite) {
+    const base = solve(G, []);
+    const cut = new Array(G.A).fill(null);
+    for (let a = 0; a < G.A; a++) if (!base.have[G.I + a]) cut[a] = { k: 0, set: [] };
+    const single = [];
+    let pair = null;
+    const maxK = Math.min(lite ? 1 : MAX_CUT, G.I);
+    const comb = [];
+    function rec(start, k) {
+      if (comb.length === k) {
+        const { have } = solve(G, comb);
+        const lk = lockedOf(G, have);
+        if (k === 1) single.push(lk);
+        if (k === 2 && (!pair || lk.length > pair.locked.length)) pair = { set: comb.slice(), locked: lk };
+        for (const a of lk) if (!cut[a]) cut[a] = { k, set: comb.slice() };
+        return;
+      }
+      for (let i = start; i < G.I; i++) { comb.push(i); rec(i + 1, k); comb.pop(); }
+    }
+    for (let k = 1; k <= maxK; k++) rec(0, k);
+    return { base, cut, single, pair };
+  }
+
+  function calculate(s, opt) {
+    const lite = !!(opt && opt.lite);
+    const P = parse(s);
+    if (!P.ok) return { ok: false, errors: P.errors };
+    const G = compile(P);
+    const A = G.A, I = G.I, an = (a) => P.accounts[a].name, inm = (i) => P.items[i];
+    const lostIdx = P.lost.map((x) => G.idx.get(x));
+    const cur = solve(G, lostIdx);
+    const locked = lockedOf(G, cur.have);
+    const C = cuts(G, lite);
+    const single = C.single.map((lk, i) => ({ item: inm(i), locked: lk.map(an) }));
+    let worst = null;
+    single.forEach((x, i) => { if (!worst || x.locked.length > worst.locked.length) worst = { item: x.item, i, locked: x.locked }; });
+    const pair = C.pair ? { set: C.pair.set.map(inm), locked: C.pair.locked.map(an) } : null;
+    const cut = C.cut.map((c) => (c ? { k: c.k, set: c.set.map(inm) } : null));
+    const usedBy = P.accounts.map((a) => P.accounts.filter((b) => b.ways.some((w) => w.includes(a.name))).length);
+    const mutual = [];
+    P.accounts.forEach((a, i) => P.accounts.forEach((b, j) => {
+      if (j > i && a.ways.some((w) => w.includes(b.name)) && b.ways.some((w) => w.includes(a.name))) mutual.push([a.name, b.name]);
+    }));
+    /* 每个账号现在走哪条（第一条走得通的） / 进不去时每条缺什么 */
+    const nodeName = (v) => (v < I ? inm(v) : an(v - I));
+    const route = P.accounts.map((acc, a) => {
+      const ws = G.ways[a];
+      if (cur.have[I + a]) { const k = ws.findIndex((w) => w.every((f) => cur.have[f])); return { ok: true, way: k, text: acc.ways[k].join('+') }; }
+      return { ok: false, missing: ws.map((w) => w.filter((f) => !cur.have[f]).map(nodeName)) };
+    });
+    const R = { ok: true, P, G, lostIdx, cur, locked: locked.map(an), single, worst, pair, cut, usedBy, mutual, route, baseLocked: lockedOf(G, C.base.have).map(an), layer: C.base.layer };
+    if (lite) return R;
+    R.headline = headline(R);
+    R.facts = facts(R);
+    return R;
+  }
+
+  function worstSentence(R) {
+    const w = R.worst;
+    if (!w || !w.locked.length) return '单丢任何一样东西，所有账号都还找得回来。';
+    return '最要命的一根是「' + w.item + '」：只丢它，就有 ' + w.locked.length + ' 个账号进不去（' + list(w.locked) + '）。';
+  }
+  function headline(R) {
+    const A = R.P.accounts.length, k = R.locked.length;
+    let h;
+    if (!R.P.lost.length) {
+      h = R.baseLocked.length ? '什么都没丢时就有 ' + R.baseLocked.length + ' 个账号进不去（' + list(R.baseLocked) + '），它们只能互相找回。' : '什么都没丢时，' + A + ' 个账号都进得去。';
+      return h + worstSentence(R);
+    }
+    h = '丢了' + q(R.P.lost) + '：' + (k ? A + ' 个账号里有 ' + k + ' 个进不去（' + list(R.locked) + '）。' : A + ' 个账号都还找得回来。');
+    const w = R.worst;
+    if (w && w.locked.length && !(R.P.lost.length === 1 && R.P.lost[0] === w.item)) h += '另外，' + worstSentence(R);
+    else if (w && !w.locked.length) h += worstSentence(R);
+    return h;
+  }
+  function facts(R) {
+    const P = R.P, F = [];
+    F.push('清单里有 ' + P.accounts.length + ' 个账号、' + P.items.length + ' 样东西（不是账号名的都算东西：' + list(P.items, 10) + '）。');
+    if (P.lost.length) {
+      const why = [];
+      R.route.forEach((r, a) => { if (!r.ok) why.push(P.accounts[a].name + '——' + P.accounts[a].ways.map((w, k) => w.join('+') + ' 缺' + r.missing[k].join('、')).join('；')); });
+      if (why.length) F.push('进不去的原因：' + why.slice(0, 4).join('。') + (why.length > 4 ? '。还有 ' + (why.length - 4) + ' 个见下表' : '') + '。');
+      const saved = [];
+      P.accounts.forEach((acc, a) => {
+        const r = R.route[a];
+        if (r.ok && acc.ways.some((w) => w.some((f) => P.lost.includes(f)))) saved.push(acc.name + '（' + r.text + '）');
+      });
+      if (saved.length) F.push('靠别的路线找回来的：' + saved.slice(0, 6).join('、') + (saved.length > 6 ? ' 等 ' + saved.length + ' 个' : '') + '。');
+    }
+    R.mutual.slice(0, 2).forEach(([a, b]) => {
+      if (R.baseLocked.includes(a) && R.baseLocked.includes(b)) { F.push('「' + a + '」和「' + b + '」只能互相找回，什么都不丢也进不去：圈里没有一个能先靠别的东西进去，补一条不靠对方的方式才行。'); return; }
+      const hit = R.single.find((x) => x.locked.includes(a) && x.locked.includes(b));
+      F.push('「' + a + '」和「' + b + '」互相用来找回，' + (hit ? '可只丢「' + hit.item + '」，两个就一起进不去：这个圈救不了任何一个。' : '两个同时进不去时，这个圈救不了任何一个。'));
+    });
+    const one = [];
+    R.cut.forEach((c, a) => { if (c && c.k === 1) one.push(P.accounts[a].name + '（' + c.set[0] + '）'); });
+    if (one.length) F.push('只要丢一样就进不去的账号有 ' + one.length + ' 个：' + one.slice(0, 6).join('、') + (one.length > 6 ? ' 等' : '') + '。');
+    else if (!R.baseLocked.length) F.push('没有哪个账号是丢一样就进不去的。');
+    if (R.pair && R.pair.locked.length > (R.worst ? R.worst.locked.length : 0)) F.push('最坏的两样一起丢：' + q(R.pair.set) + '，进不去 ' + R.pair.locked.length + ' 个。');
+    if (P.ignored.length) F.push('勾选里的' + q(P.ignored) + '不是现在清单里的东西，没算进去。');
+    return F;
+  }
+
+  /* —— 改法：给某个账号补一条「<账号>恢复码」（纸质存放的独立找回方式），可一键代回 —— */
+  function metric(R) {
+    return [R.locked.length, R.worst ? R.worst.locked.length : 0, R.single.reduce((t, x) => t + x.locked.length, 0)];
+  }
+  function suggestions(s, R) {
+    if (!R || !R.ok) return [];
+    const P = R.P, m0 = metric(R), out = [];
+    P.accounts.forEach((acc, a) => {
+      let code = acc.name + '恢复码', n = 2;
+      while (P.items.includes(code) || P.accounts.some((x) => x.name === code)) code = acc.name + '恢复码' + (n++);
+      if (code.length > MAX_NAME || P.items.length + 1 > MAX_ITEMS || acc.ways.length + 1 > MAX_WAYS) return;
+      const lines = P.lines.slice();
+      lines[acc.line] = lines[acc.line].replace(/\s+$/, '') + ' / ' + code;
+      const st = { map: lines.join('\n'), lost: s.lost == null ? '' : String(s.lost) };
+      const R2 = calculate(st, { lite: true });
+      if (!R2.ok) return;
+      const m1 = metric(R2), d = m0.map((x, i) => x - m1[i]);
+      if (d[0] <= 0 && d[1] <= 0) return;
+      const parts = [];
+      if (P.lost.length && d[0] !== 0) parts.push('丢了' + P.lost.join('、') + '时进不去 ' + m0[0] + ' → ' + m1[0] + ' 个');
+      if (d[1] !== 0) parts.push('最要命的一根锁住 ' + m0[1] + ' → ' + m1[1] + ' 个');
+      out.push({ a, d, code, state: st, after: m1, text: '给「' + acc.name + '」补一条「' + code + '」（打印出来放家里）：' + parts.join('；') });
+    });
+    out.sort((x, y) => (y.d[0] - x.d[0]) || (y.d[1] - x.d[1]) || (y.d[2] - x.d[2]) || (x.a - y.a));
+    return out.slice(0, 2).map((x) => ({ text: x.text, state: x.state, account: P.accounts[x.a].name, code: x.code, after: x.after }));
+  }
+
+  /* —— 表格与导出 —— */
+  function cutText(c) { return !c ? (MAX_CUT + 1) + ' 样以上' : c.k === 0 ? '0（什么都不丢也进不去）' : String(c.k); }
+  function head() { return ['账号', '找回方式', '现在', '最少丢几样就进不去', '比如丢', '被几个账号用来找回']; }
+  function tableRows(R) {
+    return R.P.accounts.map((acc, a) => {
+      const r = R.route[a], c = R.cut[a];
+      return [acc.name, acc.ways.map((w) => w.join('+')).join(' / '), r.ok ? '进得去（' + r.text + '）' : '进不去', cutText(c), c && c.set.length ? c.set.join('+') : '—', String(R.usedBy[a])];
+    });
+  }
+  function csvCell(x) { x = String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+  function toCSV(R, stamp) {
+    const L = ['导出时间,' + csvCell(stamp), head().map(csvCell).join(',')];
+    tableRows(R).forEach((r) => L.push(r.map(csvCell).join(',')));
+    L.push('', '只丢这一样,进不去几个,是哪些');
+    R.single.forEach((x) => L.push([x.item, x.locked.length, x.locked.join('、')].map(csvCell).join(',')));
+    return '\ufeff' + L.join('\n') + '\n';
+  }
+  function toMD(R, stamp, sgs) {
+    const H = head();
+    const L = ['# 拔掉一根找回线', '', '导出时间：' + stamp + '。', '', '**' + R.headline + '**', ''];
+    R.facts.forEach((f) => L.push('- ' + f));
+    L.push('', '## 每个账号', '', '| ' + H.join(' | ') + ' |', '|' + H.map(() => '---').join('|') + '|');
+    tableRows(R).forEach((r) => L.push('| ' + r.join(' | ') + ' |'));
+    L.push('', '## 只丢一样', '', '| 东西 | 进不去几个 | 是哪些 |', '|---|---|---|');
+    R.single.forEach((x) => L.push('| ' + x.item + ' | ' + x.locked.length + ' | ' + (x.locked.join('、') || '—') + ' |'));
+    if (sgs && sgs.length) { L.push('', '## 补一条试试', ''); sgs.forEach((x) => L.push('- ' + x.text)); }
+    L.push('', '> 假设所有账号都已退出登录、要从头一个个找回；只看「这条路要哪些东西」，不管客服审核要多久、补卡要几天、平台会不会临时加验证。清单是你自己填的（默认是虚构例子）。');
+    return L.join('\n') + '\n';
+  }
+  function toJSON(s, R, stamp) {
+    return JSON.stringify({ app: '拔掉一根找回线', exported_at: stamp, input: s, result: R && R.ok ? {
+      accounts: R.P.accounts.length, items: R.P.items.length, lost: R.P.lost, locked: R.locked,
+      worst_item: R.worst ? R.worst.item : null, worst_locked: R.worst ? R.worst.locked : [],
+      single: R.single.map((x) => ({ item: x.item, locked: x.locked.length })),
+      min_cut: R.P.accounts.map((a, i) => ({ account: a.name, k: R.cut[i] ? R.cut[i].k : null, example: R.cut[i] ? R.cut[i].set : null })),
+    } : null }, null, 2);
+  }
+
+  const API = { MAX_ACCOUNTS, MAX_ITEMS, MAX_WAYS, MAX_FACTORS, MAX_NAME, MAX_TEXT, MAX_CUT, DEFAULT, PRESETS, splitLost, parse, compile, solve, cuts, calculate, suggestions, head, tableRows, cutText, toCSV, toMD, toJSON, list };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.AppCore = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+  </script>
+  <script>
+/* 拔掉一根找回线 · 界面层 */
+(function () {
+  'use strict';
+  const C = window.AppCore;
+  const KEY = 'pull-one-recovery-line:v1';
+  const NAME = '拔掉一根找回线';
+  const FIELDS = ['map', 'lost'];
+  const copy = (o) => JSON.parse(JSON.stringify(o));
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const FF = '"PingFang SC","Microsoft YaHei",sans-serif';
+  const COL = { ok: '#2f6f4f', okBg: '#e6f2ea', bad: '#b3362b', badBg: '#fbe6e2', item: '#3a4a6b', itemBg: '#e8edf6', line: '#b8b2a6', use: '#2f6f4f', ink: '#22201c' };
+  let state = copy(C.DEFAULT);
+  let last = null, lastSg = [];
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 隐私模式忽略 */ } }
+  function load() {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+      const out = {};
+      for (const k of FIELDS) { const v = o[k]; if (v != null && typeof v === 'object') return null; out[k] = v == null ? '' : String(v).slice(0, k === 'map' ? 9000 : 500); }
+      return out;
+    } catch (e) { return null; }
+  }
+  function fill() { $('map').value = state.map; $('lost').value = state.lost; }
+
+  /* —— 拔线开关：清单里每样东西一个按钮 —— */
+  function chips(R) {
+    const box = $('chips');
+    if (!R.ok) { box.innerHTML = '<span class="muted">清单有错，先改好上面的清单。</span>'; return; }
+    box.innerHTML = R.P.items.map((x) => {
+      const on = R.P.lost.includes(x);
+      const s = R.single.find((y) => y.item === x);
+      return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-item="' + esc(x) + '" aria-pressed="' + on + '">' + (on ? '✕ ' : '') + esc(x) +
+        '<small>' + (s.locked.length ? '单丢锁 ' + s.locked.length : '单丢不锁') + '</small></button>';
+    }).join('');
+  }
+  function toggle(item) {
+    const cur = C.splitLost(state.lost);
+    const i = cur.indexOf(item);
+    if (i >= 0) cur.splice(i, 1); else cur.push(item);
+    state.lost = cur.join('、');
+    $('lost').value = state.lost;
+    update();
+  }
+
+  /* —— 找回路线图：按「什么都不丢时第几轮能找回」分层 —— */
+  function diagram(R) {
+    const P = R.P, G = R.G, I = G.I, A = G.A, L = R.layer;
+    let maxL = 0; for (let v = 0; v < I + A; v++) if (L[v] > maxL) maxL = L[v];
+    const cols = [];
+    const colOf = (v) => (L[v] < 0 ? maxL + 1 : L[v]);
+    for (let v = 0; v < I + A; v++) { const c = colOf(v); (cols[c] = cols[c] || []).push(v); }
+    const ncol = cols.length, CW = 168, NW = 132, NH = 30, RH = 40, PAD = 14, TOP = 28;
+    const rows = Math.max(...cols.filter(Boolean).map((c) => c.length));
+    const W = PAD * 2 + (ncol - 1) * CW + NW + 60, H = TOP + rows * RH + 26;
+    const pos = [];
+    cols.forEach((c, ci) => { if (c) c.forEach((v, ri) => { pos[v] = { x: PAD + ci * CW, y: TOP + ri * RH }; }); });
+    const name = (v) => (v < I ? P.items[v] : P.accounts[v - I].name);
+    const lostSet = new Set(R.lostIdx);
+    const have = R.cur.have;
+    let edges = '', nodes = '';
+    for (let a = 0; a < A; a++) {
+      const v = I + a, r = R.route[a], to = pos[v];
+      G.ways[a].forEach((w, k) => w.forEach((f) => {
+        const fr = pos[f], used = r.ok && r.way === k;
+        const x1 = fr.x + NW, y1 = fr.y + NH / 2, x2 = to.x, y2 = to.y + NH / 2;
+        let d;
+        if (fr.x === to.x) {          /* 同一列：往右边绕一个小弧 */
+          const bx = fr.x + NW + 18 + Math.min(40, Math.abs(to.y - fr.y) / 6);
+          d = 'M' + (fr.x + NW) + ' ' + y1 + ' C' + bx + ' ' + y1 + ',' + bx + ' ' + y2 + ',' + (to.x + NW) + ' ' + y2;
+        } else if (x2 <= x1) {        /* 往回连：从下边绕回去，只下探一点 */
+          const by = Math.max(fr.y, to.y) + NH + 18;
+          d = 'M' + (fr.x + NW / 2) + ' ' + (fr.y + NH) + ' C' + (fr.x + NW / 2) + ' ' + by + ',' + (to.x + NW / 2) + ' ' + by + ',' + (to.x + NW / 2) + ' ' + (to.y + NH);
+        } else {
+          d = 'M' + x1 + ' ' + y1 + ' C' + (x1 + 22) + ' ' + y1 + ',' + (x2 - 22) + ' ' + y2 + ',' + x2 + ' ' + y2;
+        }
+        edges += '<path d="' + d + '" fill="none" stroke="' + (used ? COL.use : (have[f] ? COL.line : '#e2a79d')) + '" stroke-width="' + (used ? 2.2 : 1) + '"' + (used ? '' : ' stroke-dasharray="' + (have[f] ? '0' : '4 3') + '"') + ' opacity="' + (used ? 1 : 0.75) + '"/>';
+      }));
+    }
+    for (let v = 0; v < I + A; v++) {
+      const p = pos[v], isItem = v < I, ok = !!have[v];
+      const fill = isItem ? (ok ? COL.itemBg : COL.badBg) : (ok ? COL.okBg : COL.badBg);
+      const stroke = isItem ? (ok ? COL.item : COL.bad) : (ok ? COL.ok : COL.bad);
+      let t = name(v); const tt = t.length > 9 ? t.slice(0, 8) + '…' : t;
+      nodes += '<g><title>' + esc(t) + '</title><rect x="' + p.x + '" y="' + p.y + '" width="' + NW + '" height="' + NH + '" rx="' + (isItem ? 4 : 15) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (ok ? 1.2 : 2) + '"' + (isItem && lostSet.has(v) ? ' stroke-dasharray="5 3"' : '') + '/>' +
+        '<text x="' + (p.x + NW / 2) + '" y="' + (p.y + NH / 2 + 5) + '" text-anchor="middle" font-size="13" fill="' + (ok ? COL.ink : COL.bad) + '">' + (ok ? '' : '✕ ') + esc(tt) + '</text></g>';
+    }
+    let heads = '';
+    cols.forEach((c, ci) => {
+      if (!c) return;
+      const lab = ci === 0 ? '手上的东西' : ci === maxL + 1 && c.some((v) => L[v] < 0) ? '本来就进不去' : '第 ' + ci + ' 步找回';
+      heads += '<text x="' + (PAD + ci * CW + NW / 2) + '" y="16" text-anchor="middle" font-size="12" fill="#6b645a">' + lab + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="找回路线图" font-family=' + JSON.stringify(FF) + '>' + heads + edges + nodes + '</svg>';
+  }
+
+  /* —— 只丢一样：每样东西锁住几个账号 —— */
+  function singles(R) {
+    const A = R.P.accounts.length;
+    const rows = R.single.map((x, i) => ({ x, i })).sort((p, q) => (q.x.locked.length - p.x.locked.length) || (p.i - q.i));
+    return rows.map(({ x }) => {
+      const on = R.P.lost.includes(x.item);
+      const w = A ? Math.round(x.locked.length / A * 1000) / 10 : 0;
+      return '<div class="sg1' + (on ? ' on' : '') + '"><div class="nm">' + esc(x.item) + '</div><div class="bar"><i style="width:' + w + '%"></i></div><div class="n">' + x.locked.length + ' 个</div>' +
+        '<div class="who">' + (x.locked.length ? esc(x.locked.join('、')) : '都还找得回来') + '</div></div>';
+    }).join('');
+  }
+
+  function table(R) {
+    const H = C.head(), rows = C.tableRows(R);
+    return '<tr>' + H.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr>' + rows.map((r, a) =>
+      '<tr' + (R.route[a].ok ? '' : ' class="lk"') + '>' + r.map((c, k) => '<td' + (k === 3 && R.cut[a] && R.cut[a].k <= 1 ? ' class="hot"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>').join('');
+  }
+
+  function showErrors(errs) {
+    const e = $('error');
+    ['map', 'lost'].forEach((k) => $(k).classList.toggle('bad', errs.some((x) => x.field === k)));
+    if (!errs.length) { e.style.display = 'none'; e.textContent = ''; return; }
+    e.style.display = 'block';
+    e.textContent = errs.slice(0, 4).map((x) => x.msg).join('；') + (errs.length > 4 ? '；还有 ' + (errs.length - 4) + ' 处' : '');
+  }
+
+  function update() {
+    save();
+    const R = C.calculate(state);
+    last = R;
+    if (!R.ok) {
+      showErrors(R.errors); chips(R); $('out').style.display = 'none'; lastSg = []; return;
+    }
+    showErrors([]);
+    $('out').style.display = '';
+    chips(R);
+    $('big').textContent = R.headline;
+    $('facts').innerHTML = R.facts.map((f) => '<li>' + esc(f) + '</li>').join('');
+    $('ignored').textContent = R.P.ignored.length ? '（' + R.P.ignored.join('、') + ' 不在清单里，没算）' : '';
+    $('diagram').innerHTML = diagram(R);
+    $('singles').innerHTML = singles(R);
+    $('tbl').innerHTML = table(R);
+    lastSg = C.suggestions(state, R);
+    $('sugCard').style.display = lastSg.length ? '' : 'none';
+    $('sugs').innerHTML = lastSg.map((s, i) => '<div class="sug"><span>' + esc(s.text) + '</span><button type="button" data-sg="' + i + '">补上</button></div>').join('');
+  }
+
+  /* —— 导出 —— */
+  function stamp() { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function dl(name, blob) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function wrap(ctx, text, maxW, maxLines) {
+    const out = []; let line = '';
+    for (const ch of String(text)) {
+      if (ctx.measureText(line + ch).width > maxW && line) {
+        let carry = ch;
+        /* 行首不放 、，。：；）」』 这类标点：把上一行最后一个字一起带下来 */
+        if (/[、，。：；）」』！？,.)]/.test(ch) && line.length > 1) { carry = line.slice(-1) + ch; line = line.slice(0, -1); }
+        out.push(line); line = carry; if (out.length === maxLines) break;
+      } else line += ch;
+    }
+    if (out.length < maxLines && line) out.push(line);
+    else if (out.length === maxLines) { let l = out[maxLines - 1]; while (l && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1); out[maxLines - 1] = l + '…'; }
+    return out;
+  }
+  function card(R) {
+    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#f5f1ea'; g.fillRect(0, 0, W, H);
+    g.fillStyle = COL.ink; g.font = '700 56px ' + FF; g.fillText(NAME, 72, 128);
+    g.fillStyle = '#6b645a'; g.font = '26px ' + FF;
+    let y = 178;
+    wrap(g, R.P.accounts.length + ' 个账号 · ' + R.P.items.length + ' 样东西 · 丢了：' + (R.P.lost.length ? R.P.lost.join('、') : '什么都没丢'), W - 144, 2).forEach((l) => { g.fillText(l, 72, y); y += 36; });
+    g.fillStyle = COL.ink; g.font = '600 36px ' + FF;
+    y += 38;
+    wrap(g, R.headline, W - 144, 5).forEach((l) => { g.fillText(l, 72, y); y += 52; });
+    y += 22;
+    g.fillStyle = '#6b645a'; g.font = '26px ' + FF; g.fillText('只丢一样，各锁住几个账号' + (R.single.length > 8 ? '（' + R.single.length + ' 样里锁得最多的 8 样）' : ''), 72, y); y += 22;
+    const rows = R.single.map((x, i) => ({ x, i })).sort((p, q) => (q.x.locked.length - p.x.locked.length) || (p.i - q.i)).slice(0, 8);
+    const A = R.P.accounts.length;
+    g.font = '28px ' + FF;
+    const longest = Math.max(...rows.map(({ x }) => g.measureText(x.item).width));
+    const nameFont = longest > 330 ? 22 : 28;  /* 名字长就换小一号字，名字栏最宽 360 */
+    g.font = nameFont + 'px ' + FF;
+    const NWID = Math.min(360, Math.max(150, Math.max(...rows.map(({ x }) => g.measureText(x.item).width)) + 4));
+    const BX = 72 + NWID + 24, BW = W - 72 - 100 - BX;
+    rows.forEach(({ x }) => {
+      y += 50;
+      g.fillStyle = COL.ink; g.font = nameFont + 'px ' + FF;
+      const nm = wrap(g, x.item, NWID, 1)[0]; g.fillText(nm, 72, y);
+      g.fillStyle = '#e4ddd1'; g.fillRect(BX, y - 24, BW, 28);
+      g.fillStyle = x.locked.length ? COL.bad : COL.ok; g.fillRect(BX, y - 24, Math.max(4, BW * x.locked.length / A), 28);
+      g.fillStyle = COL.ink; g.font = '600 28px ' + FF; g.fillText(x.locked.length + ' 个', BX + BW + 20, y);
+    });
+    y += 64;
+    const sg = lastSg[0];
+    if (sg) {
+      g.fillStyle = COL.ok; g.font = '600 28px ' + FF; g.fillText('先补这一条', 72, y); y += 44;
+      g.fillStyle = COL.ink; g.font = '28px ' + FF;
+      wrap(g, sg.text, W - 144, 3).forEach((l) => { g.fillText(l, 72, y); y += 42; });
+    }
+    g.fillStyle = '#8a8277'; g.font = '22px ' + FF;
+    wrap(g, '假设所有账号都已退出登录，从头一个个找回；只看每条路要哪些东西，不管客服审核和补卡要几天。清单由使用者自己填写，默认是虚构例子。', W - 144, 3).forEach((l, i) => g.fillText(l, 72, H - 120 + i * 32));
+    return cv;
+  }
+  function bind() {
+    $('map').addEventListener('input', () => { state.map = $('map').value; update(); });
+    $('lost').addEventListener('input', () => { state.lost = $('lost').value; update(); });
+    $('chips').addEventListener('click', (e) => { const b = e.target.closest('button[data-item]'); if (b) toggle(b.getAttribute('data-item')); });
+    $('sugs').addEventListener('click', (e) => { const b = e.target.closest('button[data-sg]'); if (!b) return; const s = lastSg[+b.getAttribute('data-sg')]; if (!s) return; state = copy(s.state); fill(); update(); });
+    $('presets').innerHTML = C.PRESETS.map((p, i) => '<button type="button" class="ghost" data-pre="' + i + '">' + esc(p[0]) + '</button>').join('');
+    $('presets').addEventListener('click', (e) => { const b = e.target.closest('button[data-pre]'); if (!b) return; state = copy(C.PRESETS[+b.getAttribute('data-pre')][1]); fill(); update(); });
+    $('clearLost').addEventListener('click', () => { state.lost = ''; fill(); update(); });
+    $('reset').addEventListener('click', () => { state = copy(C.DEFAULT); fill(); update(); });
+    $('dlPNG').addEventListener('click', () => { if (!last || !last.ok) return; card(last).toBlob((b) => dl(NAME + '-1080x1350.png', b), 'image/png'); });
+    $('dlCSV').addEventListener('click', () => { if (!last || !last.ok) return; dl(NAME + '.csv', new Blob([C.toCSV(last, stamp())], { type: 'text/csv;charset=utf-8' })); });
+    $('dlMD').addEventListener('click', () => { if (!last || !last.ok) return; dl(NAME + '.md', new Blob([C.toMD(last, stamp(), lastSg)], { type: 'text/markdown;charset=utf-8' })); });
+    $('dlJSON').addEventListener('click', () => { dl(NAME + '-备份.json', new Blob([C.toJSON(state, last, stamp())], { type: 'application/json' })); });
+  }
+  window.__ex = { state: () => copy(state), last: () => (last && last.ok ? last.headline : null), DEFAULT: C.DEFAULT, presets: C.PRESETS, suggestions: () => lastSg.map((s) => s.text) };
+  const saved = load();
+  if (saved) state = saved;
+  fill(); bind(); update();
+})();
+
+  </script>
+</body>
+</html>
